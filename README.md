@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Design Capacity Tool — Peloton
 
-## Getting Started
+A real-time designer bandwidth tracker that connects to Asana to show who's free, when they're free, and what's shipping.
 
-First, run the development server:
+## Features
+
+- **Dashboard** — live metrics: available designers, avg bandwidth used, freeing-up-soon count, 8-week forecast chart
+- **Designers** — table + card grid view with bandwidth bars, active project list, and next-available date per designer
+- **Projects** — sorted project list with status, due dates, assigned designers, and progress bars
+- **Availability** — grouped by Available Now / Freeing Up / Fully Booked + Gantt-style 8-week timeline
+- **Asana sync** — pulls tasks from configured project GIDs, reads allocation %, role, status, priority, and due dates from custom fields
+- **Mock data** — works out-of-the-box without Asana credentials (8 sample designers, 8 sample projects)
+
+## Quick Start
 
 ```bash
+npm install
+cp .env.local.example .env.local
+# Fill in your ASANA_ACCESS_TOKEN + ASANA_WORKSPACE_GID + ASANA_PROJECT_GIDS
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Asana Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Get a Personal Access Token
+Go to [app.asana.com/0/my-apps](https://app.asana.com/0/my-apps) and create a new token.
 
-## Learn More
+### 2. Find your Workspace GID
+It is the number in the Asana URL: `https://app.asana.com/0/<WORKSPACE_GID>/home`
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Find your Project GIDs
+Each project GID is the number in its URL: `https://app.asana.com/0/<PROJECT_GID>/list`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 4. Add Custom Fields to Asana Tasks
+For full bandwidth tracking, add these custom fields to your tasks:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Field | Type | Purpose |
+|-------|------|---------|
+| `Allocation (%)` | Number (0-100) | Designer's time commitment to this project |
+| `Designer Role` | Text | e.g. "Lead Designer", "Contributor" |
+| `Status` | Enum | in_progress / not_started / blocked / on_hold / complete |
+| `Priority` | Enum | High / Medium / Low |
+| `% Complete` | Number | Project progress (0-100) |
+| `Team` | Text | e.g. "Consumer", "CFX", "Ecomm" |
 
-## Deploy on Vercel
+If a field is absent, the tool uses sensible defaults (50% allocation, "in_progress" status, etc.).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Environment Variables
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```env
+ASANA_ACCESS_TOKEN=     # Required for live data
+ASANA_WORKSPACE_GID=    # Required for live data
+ASANA_PROJECT_GIDS=     # Required: comma-separated project GIDs
+NEXT_PUBLIC_BASE_URL=   # Optional: defaults to http://localhost:3000
+```
+
+## Tech Stack
+
+- **Next.js 14** (App Router, Server Components)
+- **TypeScript** fully typed domain models
+- **Tailwind CSS** utility-first styling
+- **Recharts** bandwidth forecast bar chart
+- **date-fns** date calculations
+- **Lucide React** icons
+
+## Data Model
+
+```
+Designer
+  currentCapacity (0-100%)
+  nextAvailableDate (ISO date)
+  projects[]
+    allocation (%)
+    projectStatus
+    startDate / endDate
+    role
+
+Project
+  status
+  dueDate
+  percentComplete
+  designers[]
+```
+
+## Deployment
+
+Deploy to Vercel:
+
+```bash
+vercel --prod
+```
+
+Set your environment variables in the Vercel dashboard.
